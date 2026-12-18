@@ -3,9 +3,15 @@ declare(strict_types=1);
 
 // Lancer : php -S localhost:8000 -t public   (depuis le dossier du projet)
 require __DIR__ . '/../vendor/autoload.php';
+// Ces classes applicatives ne sont pas couvertes par l'autoload Composer actuel,
+// qui ne déclare que le namespace Bungalows\.
+require_once __DIR__ . '/../app/models/ReservationModel.php';
+require_once __DIR__ . '/../app/controllers/ReservationController.php';
 
 use Bungalows\Base;
+use app\controllers\ReservationController;
 
+Flight::map('db', static fn() => Base::ouvrir());
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
 /**
@@ -50,7 +56,56 @@ function jourDuFormulaire(): string
     return $jour !== '' ? $jour : date('Y-m-d');
 }
 
-Flight::route('GET /', fn () => page());
+function demandeChevauche(): void
+{
+    $d = demande();
+    $db = Base::ouvrir();
+
+    $rc = new ReservationController();
+    $reservations = $rc -> getReservations();
+    $fermetures = [];
+
+    $conflits = $rc -> chevauchement(
+        $d['arrivee'],
+        $d['depart'],
+        $d['id_bungalow'],
+        $reservations,
+        $fermetures
+    );
+
+    if ($conflits !== []) {
+        page([
+            'saisie' => $d,
+            'message' => [
+                'type' => 'erreur',
+                'texte' => 'Chevauchement détecté : ce bungalow est déjà indisponible sur ces dates.',
+            ],
+            'resultat' => [
+                'erreurs' => ['Au moins une nuit est déjà réservée ou fermée.'],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    page([
+        'saisie' => $d,
+        'message' => [
+            'type' => 'ok',
+            'texte' => 'Dates disponibles.',
+        ],
+        'resultat' => [
+            'lignes' => [
+                ['Arrivée', $d['arrivee']],
+                ['Départ', $d['depart']],
+            ],
+            'reservable' => true,
+        ],
+    ]);
+}
+
+Flight::route('GET /', fn() => page());
+Flight::route('POST /devis', fn() => demandeChevauche());
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
 //   POST /devis          calcule et affiche le devis, ou les refus
