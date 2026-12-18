@@ -18,8 +18,8 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 
 | N° | Heure | Outil et modèle | Demande (résumé en une phrase) | Réponse : gardée, modifiée ou rejetée | Vos modifications | Vérification faite (jeu d'essai, relecture) | Hash du commit |
 |---|---|---|---|---|---|---|---|
-| 0 | *(exemple)* 11h10 | Assistant X, modèle Y | Condition de chevauchement de deux périodes | Modifiée | `<=` remplacé par `<` après le tableau à la main | Tableau de l'énoncé : 4 cas sur 4 | `a1b2c3d` |
-| 1 | | | | | | | |
+| 0 |  14h10 | Gemini navigateur | fonction pour la verification du prix pour le saison | gardée | | jeu d'essai | `d0843b8` |
+| 1 | 15:05| Gemini Navigateur| correction de la fonction nuitMinimum| modifiée| adaptation dans validation | jeu d'essai | `52afff4`|
 | 2 | | | | | | | |
 | 3 | | | | | | | |
 
