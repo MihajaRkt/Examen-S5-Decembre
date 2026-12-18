@@ -1,5 +1,5 @@
 <?php
-namespace app\models;
+namespace src\models;
 
 use Flight;
 use PDO;

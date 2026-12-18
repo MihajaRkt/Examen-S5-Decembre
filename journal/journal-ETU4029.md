@@ -9,9 +9,13 @@
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 0 | 18/12 11h50 | 1 | Validation des dates (R1) | `de8412e` | date arrive : 17-12-2026, date debut : :20-12-2026 : refus |  |
-| 1 | 18/12 12h20 | 1 | Validation adulte + enfant | `6a96170`| ylang 2 pl, adulte : 2 + enfants : 2 : refus| |
-| 2 | 18/12 12:55| 1 | Validation du sejour | `b1c3290`| 0 adulte et duree plus de 30 jours| |
-| 3 | | | | | | |
+| 1 | 18/12 12h20 | 1 | Validation adulte + enfant (R3) | `6a96170`| ylang 2 pl, adulte : 2 + enfants : 2 : refus| |
+| 2 | 18/12 12:55| 1 | Validation du sejour (R4) | `b1c3290`| 0 adulte et duree plus de 30 jours| |
+| 3 | 18/12 14:25| 2 | Cacul du prix saison (R5)| `c9d7531`| 16-07-2027 au 18-06-2027 pour bungalow ylang : 288 0000 Ar| |
+| 4 | 18/12 14:42| 2 | Cacul du prix avec weekend (R6)| `31f6ee0`| 16-07-2027 au 26-06-2027 pour bungalow ylang : 1 526 400 Ar| |
+| 5 | 18/12 15:19| 2 | Ajout de la verification sur le sejour minimum (R7) | `52afff4`| 14-07-2027 au 16-07-2027 refus| |
+
+
 
 ## Relectures croisées
 

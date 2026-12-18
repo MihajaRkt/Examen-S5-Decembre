@@ -19,8 +19,8 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 | N° | Heure | Outil et modèle | Demande (résumé en une phrase) | Réponse : gardée, modifiée ou rejetée | Vos modifications | Vérification faite (jeu d'essai, relecture) | Hash du commit |
 |---|---|---|---|---|---|---|---|
 | 0 | *(exemple)* 11h10 | Assistant X, modèle Y | Condition de chevauchement de deux périodes | Modifiée | `<=` remplacé par `<` après le tableau à la main | Tableau de l'énoncé : 4 cas sur 4 | `a1b2c3d` |
-| 1 | | | | | | | |
-| 2 | | | | | | | |
+| 1 | 18/12 16h05 | Gemini apprentissage guidée | R10 : appliquer une seule remise, la plus avantageuse, avec priorité à la longue durée en cas d'égalité | Modifiée | Quelques modifications au calcul et au choix de la remise | Relecture du calcul | `669d506` |
+| 2 | 18/12 16h25 | ChatGPT, Codex| R11 : taxe de séjour à payer sur place, 2 000 Ar par adulte par nuit sur les 7 premières nuits | Modifiée | Quelques modifications au calcul, à l'affichage et au stockage des données de taxe | Vérification du calcul pour 2 adultes sur 9 nuits | `2ee73e1` |
 | 3 | | | | | | | |
 
 ## Bilan personnel (trois à cinq lignes)

@@ -19,8 +19,11 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 |---|---|---|---|---|---|---|
 | 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
 | 1 | 18/12 12h20 | 1 | Contrôle des chevauchements (R2) | 4a591ec | Réserver pour le 12/01 avec une réservation déjà dispo sur 10-01 -> 14-01 | |
-| 2 | | | | | | |
-| 3 | | | | | | |
+| 2 | 18/12 14h20 | 2 | Remise de prix pour un nombre de nuits minimum(R8) | f56d54f | Test du prix pour une réservation de 18/12 à 25/12 | |
+| 3 | 18/12 15h45 | 2 | Remise de prix pour un nombre de séjours minimum (avec exception de haute saison) (R9) | b83a1a3 | Test 12-12 à 14-12 et 18-12 à 25-12 pour Rakoto Andrianina |
+| 4 | 18/12 16h05 | 2 | Choix de la meilleure offre pour les remises: plus grand pourcentage (R10) | 669d506 | Test 04-12 et 12-12 pour voir le meilleur entre le nb de sejours terminés et le nb de nuits à passer | |
+| 5 | 18/12 16h25 | 2 | Ajout de taxe sur le calcul de devis (R11)| 2ee73e1 | Test pour 2 adultes et 4 enfants sur le bungalow à 6 places | |
+| 6 | 18/12 16h35 | 2 | Ajour de acompte sur le total de devis (R12) | 7c76a77 | Test simple pour le calcul d'acompte | |
 
 ## Relectures croisées
 
@@ -36,6 +39,6 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 
 | Niveau | Étiquette Git | Hash |
 |---|---|---|
-| 1 | `niveau-1` | 5207dca3a41ba780ef8b85dc00ac7c0adf925a05 |
+| 1 | `niveau-1` | e91cc96 |
 | 2 | `niveau-2` | |
 | 3 | `niveau-3` | |
