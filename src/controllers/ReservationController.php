@@ -71,7 +71,7 @@ class ReservationController
         $conflits = [];
         $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
         $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
-        $prix = DevisController::calculPrixNbSejours($saisie);
+        $prix = null;
 
         if (
             $arrivee !== null && $depart !== null && $depart > $arrivee
@@ -92,6 +92,10 @@ class ReservationController
             if ($conflits !== []) {
                 $erreurs[] = 'Au moins une nuit est déjà réservée ou fermée.';
             }
+        }
+
+        if ($erreurs === []) {
+            $prix = DevisController::calculMeilleureOffre($saisie);
         }
 
         $message = $erreurs !== []

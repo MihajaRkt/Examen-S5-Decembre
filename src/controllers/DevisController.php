@@ -97,13 +97,11 @@ class DevisController
 
         $nuits = Dates::ecartJours($saisie['arrivee'], $saisie['depart']);
 
+        $sousTotal = (float) $bungalow['prix_base'] * $nuits;
         $remiseModel = new RemiseModel(Base::ouvrir());
         $remise = $remiseModel->findByNbNuits($nuits);
-
-        $prixSansRemmise = $bungalow['prix_base'] * $nuits;
-        $prixFinal = $prixSansRemmise * (1 - ($remise['valeur'] / 100));
-
-        return $prixFinal;
+        $taux = (float) ($remise['valeur'] ?? 0);
+        return $sousTotal - self::calculMontantRemise($sousTotal, $taux);
     }
 
 
@@ -160,6 +158,12 @@ class DevisController
         $nuits = Dates::ecartJours($arrivee, $depart);
         $prixBase = (float) $bungalow['prix_base'] * $nuits;
 
+        $dateArrivee = Dates::lire($arrivee);
+        $dateDepart = Dates::lire($depart);
+        if ($dateArrivee === null || $dateDepart === null || $dateDepart <= $dateArrivee) {
+            throw new \InvalidArgumentException('Les dates du séjour sont invalides.');
+        }
+
         $dateDuJourObj = Dates::lire((string) ($saisie['jour'] ?? ''));
         $dateDuJour = $dateDuJourObj ? $dateDuJourObj->format('Y-m-d') : date('Y-m-d');
 
@@ -189,8 +193,8 @@ class DevisController
                         ? ($moisJour >= $debut && $moisJour <= $fin)
                         : ($moisJour >= $debut || $moisJour <= $fin);
                     if ($dansSaison) {
-                    $enHauteSaison = true;
-                    break;
+                        $enHauteSaison = true;
+                        break;
                     }
                 }
                 if ($enHauteSaison) {
@@ -207,5 +211,52 @@ class DevisController
         }
 
         return $prixBase * (1 - ($tauxFidelite / 100));
+    }
+
+    /** Recalcule les critères depuis la saisie et renvoie le prix après la meilleure remise. */
+    public static function calculMeilleureOffre(array $saisie): float
+    {
+        $sousTotal = self::calculPrixNbSejours($saisie);
+        $nuits = Dates::ecartJours((string) $saisie['arrivee'], (string) $saisie['depart']);
+        $dateJour = Dates::lire((string) ($saisie['jour'] ?? ''))?->format('Y-m-d') ?? date('Y-m-d');
+        $email = mb_strtolower(trim((string) ($saisie['email'] ?? '')));
+        $sejoursTermines = count((new ReservationModel(Base::ouvrir()))->findReservationsTermine($dateJour, $email));
+
+        $nuitsDemandees = Dates::nuits((string) $saisie['arrivee'], (string) $saisie['depart']);
+        $enHauteSaison = false;
+        $typeHaute = (new TypeSaisonModel(Base::ouvrir()))->findByLibelle('haute');
+        if ($typeHaute !== null) {
+            $saisons = (new SaisonModel(Base::ouvrir()))->findByType((int) $typeHaute['id']);
+            foreach ($saisons as $saison) {
+                foreach ($nuitsDemandees as $nuit) {
+                    $jour = substr($nuit, 5, 5);
+                    $debut = (string) $saison['date_debut'];
+                    $fin = (string) $saison['date_fin'];
+                    if ($debut <= $fin ? ($jour >= $debut && $jour <= $fin) : ($jour >= $debut || $jour <= $fin)) {
+                        $enHauteSaison = true;
+                        break 2;
+                    }
+                }
+            }
+        }
+
+        $remises = new RemiseModel(Base::ouvrir());
+        $remiseDuree = $remises->findByNbNuits($nuits);
+        $tauxDuree = (float) ($remiseDuree['valeur'] ?? 0);
+
+        $tauxFidelite = 0.0;
+        if (!$enHauteSaison) {
+            $remiseFidelite = $remises->findByNbSejours($sejoursTermines);
+            $tauxFidelite = (float) ($remiseFidelite['valeur'] ?? 0);
+        }
+
+        // À taux égal, la remise de longue durée est prioritaire.
+        $tauxChoisi = $tauxDuree >= $tauxFidelite ? $tauxDuree : $tauxFidelite;
+        return $sousTotal - self::calculMontantRemise($sousTotal, $tauxChoisi);
+    }
+
+    private static function calculMontantRemise(float $sousTotal, float $pourcentage): int
+    {
+        return (int) floor($sousTotal * $pourcentage / 100 + 0.5);
     }
 }
