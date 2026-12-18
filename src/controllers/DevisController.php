@@ -55,7 +55,8 @@ class DevisController
             $erreurs['depart'] = 'La date de départ doit être strictement après la date d’arrivée.';
         }
 
-        $bungalowModel = new BungalowModel(Base::ouvrir());
+        $db = Base::ouvrir();
+        $bungalowModel = new BungalowModel($db);
         $bungalow = $bungalowModel->find((int) ($saisie['id_bungalow'] ?? 0));
 
         if ($bungalow === null) {
@@ -70,8 +71,18 @@ class DevisController
             }
         }
 
-        if ($depart > $arrivee && Dates::ecartJours($saisie['arrivee'], $saisie['depart']) > 30) {
-            $erreurs['duree'] = 'Un séjour dure 30 nuits au plus.';
+        if ($depart > $arrivee) {
+            $nuits = Dates::nuits($saisie['arrivee'], $saisie['depart']);
+            $nombreNuits = count($nuits);
+            if ($nombreNuits > 30) {
+                $erreurs['duree'] = 'Un séjour dure 30 nuits au plus.';
+            }
+
+            $nuitsMinimum = self::nuitMinimum($saisie['arrivee'], $saisie['depart'], $nuits, $db);
+
+            if ($nombreNuits < $nuitsMinimum) {
+                $erreurs['sejour_minimal'] = 'Le séjour doit durer au moins ' . $nuitsMinimum . ' nuits.';
+            }
         }
 
         if ((int) ($saisie['adultes'] ?? 0) < 1) {
@@ -120,5 +131,31 @@ class DevisController
         }
 
         return $prixTotal;
+    }
+
+    private static function nuitMinimum($arrivee, $depart, $nuits, $db)
+    {
+        $noel = false;
+        $hauteSaison = false;
+        $saisonModel = new SaisonModel($db);
+        foreach ($nuits as $nuit) {
+            $moisJour = substr($nuit, 5, 5);
+            if ($moisJour >= '12-24' || $moisJour <= '01-01') {
+                $noel = true;
+                break;
+            }
+
+            $pourcentage = $saisonModel->getPrixParDate($nuit);
+            if ($pourcentage === null) {
+                throw new \RuntimeException('Aucune saison tarifaire ne couvre la nuit ' . $nuit . '.');
+            }
+            if ($pourcentage === 150) {
+                $hauteSaison = true;
+            }
+        }
+
+        $nuitsMinimum = $noel ? 5 : ($hauteSaison ? 3 : 1);
+
+        return $nuitsMinimum;
     }
 }
