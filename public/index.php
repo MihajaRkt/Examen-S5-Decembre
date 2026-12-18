@@ -7,8 +7,10 @@ require __DIR__ . '/../vendor/autoload.php';
 // qui ne déclare que le namespace Bungalows\.
 require_once __DIR__ . '/../app/models/ReservationModel.php';
 require_once __DIR__ . '/../app/controllers/ReservationController.php';
+require_once __DIR__ . '/../app/controllers/DevisController.php';
 
 use Bungalows\Base;
+use app\controllers\DevisController;
 use app\controllers\ReservationController;
 
 Flight::map('db', static fn() => Base::ouvrir());
@@ -109,6 +111,8 @@ Flight::route('POST /devis', fn() => demandeChevauche());
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
 //   POST /devis          calcule et affiche le devis, ou les refus
+Flight::route('POST /devis', [DevisController::class, 'create']);
+
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 
