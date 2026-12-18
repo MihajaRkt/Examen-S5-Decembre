@@ -6,8 +6,10 @@ use Bungalows\Dates;
 use Bungalows\Base;
 use app\models\BungalowModel;
 use app\models\RemiseModel;
+use app\models\SaisonModel;
 
 require_once __DIR__ . '/../models/BungalowModel.php';
+require_once __DIR__ . '/../models/SaisonModel.php';
 
 class DevisController
 {
@@ -22,7 +24,11 @@ class DevisController
             'saisie' => $saisie,
             'jour' => $jour,
             'resultat' => [
-                'erreurs' => $erreurs
+                'erreurs' => $erreurs,
+                'lignes' => $erreurs === [] ? [[
+                    'Prix du séjour',
+                    self::getPrix($saisie['arrivee'], $saisie['depart'], (int) $saisie['id_bungalow']),
+                ]] : [],
             ],
         ]);
     }
@@ -73,6 +79,7 @@ class DevisController
             $erreurs['adultes'] = 'Il faut au moins un adulte.';
         }
 
+
         return $erreurs;
     }
     public static function calculPrix(array $saisie): float
@@ -91,4 +98,34 @@ class DevisController
         return $prixFinal;
     }
 
+
+    public static function getPrix(string $date1, string $date2, int $idbungalow): int
+    {
+        $arrivee = Dates::lire($date1);
+        $depart = Dates::lire($date2);
+        if ($arrivee === null || $depart === null || $depart <= $arrivee) {
+            throw new \InvalidArgumentException('Les dates du séjour sont invalides.');
+        }
+
+        $db = Base::ouvrir();
+        $bungalow = (new BungalowModel($db))->find($idbungalow);
+        if ($bungalow === null) {
+            throw new \InvalidArgumentException('Le bungalow demandé n’existe pas.');
+        }
+
+        $prixBase = $bungalow['prix_base'];
+        $saison = new SaisonModel($db);
+        $prixTotal = 0;
+        
+        foreach (Dates::nuits($date1, $date2) as $nuit) {
+            $pourcentage = $saison->getPrixParDate($nuit) ?? 1;
+            if ($pourcentage === null) {
+                throw new \RuntimeException('Aucune saison tarifaire ne couvre la nuit ' . $nuit . '.');
+            }
+
+            $prixTotal += intdiv($prixBase * $pourcentage + 50, 100);
+        }
+
+        return $prixTotal;
+    }
 }

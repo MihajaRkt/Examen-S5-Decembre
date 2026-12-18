@@ -11,7 +11,7 @@
 | 0 | 18/12 11h50 | 1 | Validation des dates (R1) | `de8412e` | date arrive : 17-12-2026, date debut : :20-12-2026 : refus |  |
 | 1 | 18/12 12h20 | 1 | Validation adulte + enfant | `6a96170`| ylang 2 pl, adulte : 2 + enfants : 2 : refus| |
 | 2 | 18/12 12:55| 1 | Validation du sejour | `b1c3290`| 0 adulte et duree plus de 30 jours| |
-| 3 | | | | | | |
+| 3 | 18/12 14:25| 2 | Cacul du prix saison| `c9d7531`| 16-07-2027 au 18-06-2027 pour bungalow ylang : 288 0000 Ar| |
 
 ## Relectures croisées
 

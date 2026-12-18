@@ -46,3 +46,18 @@ CREATE TABLE remise(
     unite TEXT,
     nombreNuit INTEGER
 );
+    unite TEXT
+);
+
+create table type_saison(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    libelle TEXT,
+    valeur DOUBLE
+);
+
+CREATE TABLE saison(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_type INTEGER NOT NULL REFERENCES type_saison(id),
+    date_debut TEXT NOT NULL,
+    date_fin TEXT NOT NULL
+);
