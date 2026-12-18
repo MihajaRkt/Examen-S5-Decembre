@@ -63,6 +63,16 @@ class DevisController
             }
         }
 
+        // duree sejour
+        $duree = Dates::ecartJours($saisie['arrivee'], $saisie['depart']);
+        if ($duree > 30) {
+            $erreurs['duree'] = 'Un séjour dure 30 nuits au plus';
+        }
+
+        if ($saisie['adultes'] < 1) {
+            $erreurs['adultes'] = 'If faut au mois un adulte';
+        }
+
         return $erreurs;
     }
 }
