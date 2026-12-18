@@ -23,7 +23,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 3 | 18/12 15h45 | 2 | Remise de prix pour un nombre de séjours minimum (avec exception de haute saison) (R9) | b83a1a3 | Test 12-12 à 14-12 et 18-12 à 25-12 pour Rakoto Andrianina |
 | 4 | 18/12 16h05 | 2 | Choix de la meilleure offre pour les remises: plus grand pourcentage (R10) | 669d506 | Test 04-12 et 12-12 pour voir le meilleur entre le nb de sejours terminés et le nb de nuits à passer | |
 | 5 | 18/12 16h25 | 2 | Ajout de taxe sur le calcul de devis (R11)| 2ee73e1 | Test pour 2 adultes et 4 enfants sur le bungalow à 6 places | |
-| 6 | | | | | | |
+| 6 | 18/12 16h35 | 2 | Ajour de acompte sur le total de devis (R12) | 7c76a77 | Test simple pour le calcul d'acompte | |
 
 ## Relectures croisées
 
