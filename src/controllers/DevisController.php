@@ -5,10 +5,17 @@ namespace src\controllers;
 use Bungalows\Dates;
 use Bungalows\Base;
 use src\models\BungalowModel;
+use src\models\ReservationModel;
 use src\models\SaisonModel;
+use src\models\RemiseModel;
+use src\models\TypeSaisonModel;
 
 require_once __DIR__ . '/../models/BungalowModel.php';
 require_once __DIR__ . '/../models/SaisonModel.php';
+require_once __DIR__ . '/../models/RemiseModel.php';
+require_once __DIR__ . '/../models/ReservationModel.php';
+require_once __DIR__ . '/../models/TypeSaisonModel.php';
+
 
 class DevisController
 {
@@ -24,10 +31,12 @@ class DevisController
             'jour' => $jour,
             'resultat' => [
                 'erreurs' => $erreurs,
-                'lignes' => $erreurs === [] ? [[
-                    'Prix du séjour',
-                    self::getPrix($saisie['arrivee'], $saisie['depart'], (int) $saisie['id_bungalow']),
-                ]] : [],
+                'lignes' => $erreurs === [] ? [
+                    [
+                        'Prix du séjour',
+                        self::calculPrixParSaison($saisie['arrivee'], $saisie['depart'], (int) $saisie['id_bungalow']),
+                    ]
+                ] : [],
             ],
         ]);
     }
@@ -92,8 +101,19 @@ class DevisController
 
         return $erreurs;
     }
+    public static function calculPrixNbNuits(array $saisie): float
+    {
+        $bungalowModel = new BungalowModel(Base::ouvrir());
+        $bungalow = $bungalowModel->find((int) ($saisie['id_bungalow'] ?? 0));
 
-    public static function getPrix(string $date1, string $date2, int $idbungalow): int
+        $nuits = Dates::ecartJours($saisie['arrivee'], $saisie['depart']);
+
+        $sousTotal = (float) $bungalow['prix_base'] * $nuits;
+        return $sousTotal;
+    }
+
+
+    public static function calculPrixParSaison(string $date1, string $date2, int $idbungalow): int
     {
         $arrivee = Dates::lire($date1);
         $depart = Dates::lire($date2);
@@ -131,6 +151,180 @@ class DevisController
         }
 
         return $prixTotal;
+    }
+
+    /** Taxe sur place : 2 000 Ar par adulte, limitée aux sept premières nuits. */
+    public static function calculTaxeSejour(array $saisie): int
+    {
+        $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
+        $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
+        if ($arrivee === null || $depart === null || $depart <= $arrivee) {
+            throw new \InvalidArgumentException('Les dates du séjour sont invalides.');
+        }
+
+        $config = self::configurationTarifs();
+        $nuitsTaxables = min($config['taxe_nuits_max'], Dates::ecartJours($arrivee->format('Y-m-d'), $depart->format('Y-m-d')));
+        $adultes = max(0, (int) ($saisie['adultes'] ?? 0));
+        return $config['taxe_adulte_nuit'] * $adultes * $nuitsTaxables;
+    }
+
+    /** Acompte sur le net (hors taxe) : arrondi au millier supérieur, sauf arrivée proche. */
+    public static function calculAcompte(float $net, string $arrivee, string $jour): int
+    {
+        $dateArrivee = Dates::lire($arrivee);
+        $dateJour = Dates::lire($jour);
+        if ($dateArrivee === null || $dateJour === null) {
+            throw new \InvalidArgumentException('La date d’arrivée ou la date du jour est invalide.');
+        }
+
+        $config = self::configurationTarifs();
+        if (Dates::ecartJours($jour, $arrivee) < $config['acompte_delai_jours']) {
+            return (int) $net;
+        }
+
+        $acompteArrondi = (int) (ceil(($net * $config['acompte_pourcentage'] / 100) / $config['acompte_arrondi']) * $config['acompte_arrondi']);
+        return min((int) $net, $acompteArrondi);
+    }
+
+    /** Nombre d'adultes et de nuits retenus pour rendre la taxe vérifiable en réservation. */
+    public static function detailsTaxeSejour(array $saisie): array
+    {
+        $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
+        $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
+        if ($arrivee === null || $depart === null || $depart <= $arrivee) {
+            throw new \InvalidArgumentException('Les dates du séjour sont invalides.');
+        }
+        $adultes = max(0, (int) ($saisie['adultes'] ?? 0));
+        $nuits = min(7, Dates::ecartJours($arrivee->format('Y-m-d'), $depart->format('Y-m-d')));
+        return [
+            'adultes_taxables' => $adultes,
+            'nuits_taxables' => $nuits,
+            'taxe' => 2000 * $adultes * $nuits
+        ];
+    }
+
+    public static function calculPrixNbSejours(array $saisie): float
+    {
+        $bungalowModel = new BungalowModel(Base::ouvrir());
+        $bungalow = $bungalowModel->find((int) ($saisie['id_bungalow'] ?? 0));
+        if ($bungalow === null) {
+            return 0.0;
+        }
+
+        $arrivee = (string) ($saisie['arrivee'] ?? '');
+        $depart = (string) ($saisie['depart'] ?? '');
+        $nuits = Dates::ecartJours($arrivee, $depart);
+        $prixBase = (float) $bungalow['prix_base'] * $nuits;
+
+        $dateArrivee = Dates::lire($arrivee);
+        $dateDepart = Dates::lire($depart);
+        if ($dateArrivee === null || $dateDepart === null || $dateDepart <= $dateArrivee) {
+            throw new \InvalidArgumentException('Les dates du séjour sont invalides.');
+        }
+
+        $dateDuJourObj = Dates::lire((string) ($saisie['jour'] ?? ''));
+        $dateDuJour = $dateDuJourObj ? $dateDuJourObj->format('Y-m-d') : date('Y-m-d');
+
+        $email = mb_strtolower(trim((string) ($saisie['email'] ?? '')));
+
+        $reservationModel = new ReservationModel(Base::ouvrir());
+        $reservationsFinis = $reservationModel->findReservationsTermine($dateDuJour, $email);
+        $nbSejours = count($reservationsFinis);
+
+        // Vérification haute saison sur au moins une nuit du séjour
+        $nuitsDemandees = Dates::nuits($arrivee, $depart);
+        $enHauteSaison = false;
+
+        $typeSaisonModel = new TypeSaisonModel(Base::ouvrir());
+        $typeHaute = $typeSaisonModel->findByLibelle('haute');
+
+        if ($typeHaute !== null) {
+            $saisonModel = new SaisonModel(Base::ouvrir());
+            $saisonsHautes = $saisonModel->findByType((int) $typeHaute['id']);
+
+            foreach ($saisonsHautes as $saison) {
+                foreach ($nuitsDemandees as $nuit) {
+                    $moisJour = substr($nuit, 5, 5);
+                    $debut = (string) $saison['date_debut'];
+                    $fin = (string) $saison['date_fin'];
+                    $dansSaison = $debut <= $fin
+                        ? ($moisJour >= $debut && $moisJour <= $fin)
+                        : ($moisJour >= $debut || $moisJour <= $fin);
+                    if ($dansSaison) {
+                        $enHauteSaison = true;
+                        break;
+                    }
+                }
+                if ($enHauteSaison) {
+                    break;
+                }
+            }
+        }
+
+        return $prixBase;
+    }
+
+    /** Recalcule les critères depuis la saisie et renvoie le prix après la meilleure remise. */
+    public static function calculMeilleureOffre(array $saisie): float
+    {
+        $sousTotal = self::calculPrixParSaison(
+            (string) ($saisie['arrivee'] ?? ''),
+            (string) ($saisie['depart'] ?? ''),
+            (int) ($saisie['id_bungalow'] ?? 0)
+        );
+        $nuits = Dates::ecartJours((string) $saisie['arrivee'], (string) $saisie['depart']);
+        $dateJour = Dates::lire((string) ($saisie['jour'] ?? ''))?->format('Y-m-d') ?? date('Y-m-d');
+        $email = mb_strtolower(trim((string) ($saisie['email'] ?? '')));
+        $sejoursTermines = count((new ReservationModel(Base::ouvrir()))->findReservationsTermine($dateJour, $email));
+
+        $nuitsDemandees = Dates::nuits((string) $saisie['arrivee'], (string) $saisie['depart']);
+        $enHauteSaison = false;
+        $typeHaute = (new TypeSaisonModel(Base::ouvrir()))->findByLibelle('haute');
+        if ($typeHaute !== null) {
+            $saisons = (new SaisonModel(Base::ouvrir()))->findByType((int) $typeHaute['id']);
+            foreach ($saisons as $saison) {
+                foreach ($nuitsDemandees as $nuit) {
+                    $jour = substr($nuit, 5, 5);
+                    $debut = (string) $saison['date_debut'];
+                    $fin = (string) $saison['date_fin'];
+                    if ($debut <= $fin ? ($jour >= $debut && $jour <= $fin) : ($jour >= $debut || $jour <= $fin)) {
+                        $enHauteSaison = true;
+                        break 2;
+                    }
+                }
+            }
+        }
+
+        $remises = new RemiseModel(Base::ouvrir());
+        $remiseDuree = $remises->findByNbNuits($nuits);
+        $tauxDuree = (float) ($remiseDuree['valeur'] ?? 0);
+
+        $tauxFidelite = 0.0;
+        if (!$enHauteSaison) {
+            $remiseFidelite = $remises->findByNbSejours($sejoursTermines);
+            $tauxFidelite = (float) ($remiseFidelite['valeur'] ?? 0);
+        }
+
+        // À taux égal, la remise de longue durée est prioritaire.
+        $tauxChoisi = $tauxDuree >= $tauxFidelite ? $tauxDuree : $tauxFidelite;
+        return $sousTotal - self::calculMontantRemise($sousTotal, $tauxChoisi);
+    }
+
+    private static function calculMontantRemise(float $sousTotal, float $pourcentage): int
+    {
+        return (int) floor($sousTotal * $pourcentage / 100 + 0.5);
+    }
+
+    private static function configurationTarifs(): array
+    {
+        $valeurs = Base::ouvrir()->query('SELECT cle, valeur FROM configuration')->fetchAll(\PDO::FETCH_KEY_PAIR);
+        return [
+            'taxe_adulte_nuit' => (int) ($valeurs['taxe_adulte_nuit'] ?? 2000),
+            'acompte_pourcentage' => (int) ($valeurs['acompte_pourcentage'] ?? 30),
+            'acompte_arrondi' => (int) ($valeurs['acompte_arrondi'] ?? 1000),
+            'taxe_nuits_max' => (int) ($valeurs['taxe_nuits_max'] ?? 7),
+            'acompte_delai_jours' => (int) ($valeurs['acompte_delai_jours'] ?? 7),
+        ];
     }
 
     private static function nuitMinimum($arrivee, $depart, $nuits, $db)

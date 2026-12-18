@@ -59,7 +59,7 @@ function jourDuFormulaire(): string
 }
 
 Flight::route('GET /', fn() => page());
-Flight::route('POST /devis', [ReservationController::class, 'demandeChevauche']);
+Flight::route('POST /devis', [ReservationController::class, 'demandeDevis']);
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
 //   POST /devis          calcule et affiche le devis, ou les refus

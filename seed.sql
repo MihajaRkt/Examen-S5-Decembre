@@ -18,6 +18,21 @@ INSERT INTO reservation (id_bungalow, nom_client, email, arrivee, depart, adulte
  (3, 'Randria Faly', 'faly@exemple.mg', '2026-05-11', '2026-05-14', 4, 0, 'CONFIRMEE', 855000, 24000, 257000, '2026-04-01'),
  (3, 'Randria Faly', 'faly@exemple.mg', '2026-09-07', '2026-09-10', 4, 2, 'CONFIRMEE', 1125000, 24000, 338000, '2026-08-01');
 
+INSERT INTO remise(nom, valeur, unite, nombreNuit) VALUES
+('', 10, '%', 7),
+('', 15, '%', 14);
+
+INSERT INTO remiseSejour(nom, valeur, unite, sejour) VALUES
+('', 5, '%', 2),
+('', 8, '%', 5);
+
+INSERT OR IGNORE INTO configuration(cle, valeur) VALUES
+('taxe_adulte_nuit', 2000),
+('acompte_pourcentage', 30),
+('acompte_arrondi', 1000),
+('taxe_nuits_max', 7),
+('acompte_delai_jours', 7);
+
 INSERT INTO type_saison (id, libelle, valeur) VALUES
     (1, 'haute',   1.5),
     (2, 'moyenne', 1.2),

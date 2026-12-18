@@ -29,6 +29,16 @@ class SaisonModel
         return $row ?: null;
     }
 
+    /** @return array<int, array<string, mixed>> */
+    public function findByType(int $idType): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, id_type, date_debut, date_fin FROM saison WHERE id_type = :id_type'
+        );
+        $stmt->execute([':id_type' => $idType]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function getPrixParDate(string $date): ?int
     {
         $stmt = $this->db->prepare(

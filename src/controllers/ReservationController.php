@@ -62,7 +62,7 @@ class ReservationController
         return DevisController::validation($saisie, $jour);
     }
 
-    public static function demandeChevauche(): void
+    public static function demandeDevis(): void
     {
         $saisie = \demande();
         $jour = \jourDuFormulaire();
@@ -71,8 +71,14 @@ class ReservationController
         $conflits = [];
         $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
         $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
-        if ($arrivee !== null && $depart !== null && $depart > $arrivee
-            && (int) ($saisie['id_bungalow'] ?? 0) > 0) {
+        $prix = null;
+        $taxe = null;
+        $acompte = null;
+
+        if (
+            $arrivee !== null && $depart !== null && $depart > $arrivee
+            && (int) ($saisie['id_bungalow'] ?? 0) > 0
+        ) {
             $rc = new self();
             $reservations = $rc->getReservations();
             $fermetures = $rc->getFermetures();
@@ -88,6 +94,12 @@ class ReservationController
             if ($conflits !== []) {
                 $erreurs[] = 'Au moins une nuit est déjà réservée ou fermée.';
             }
+        }
+
+        if ($erreurs === []) {
+            $prix = DevisController::calculMeilleureOffre($saisie);
+            $taxe = DevisController::calculTaxeSejour($saisie);
+            $acompte = DevisController::calculAcompte($prix, $saisie['arrivee'], $jour);
         }
 
         $message = $erreurs !== []
@@ -111,14 +123,10 @@ class ReservationController
                 'lignes' => $erreurs === [] ? [
                     ['Arrivée', $saisie['arrivee']],
                     ['Départ', $saisie['depart']],
-                    [
-                        'Prix du séjour',
-                        DevisController::getPrix(
-                            $saisie['arrivee'],
-                            $saisie['depart'],
-                            (int) $saisie['id_bungalow']
-                        ),
-                    ],
+                    ['Prix du séjour après remise', $prix],
+                    ['Acompte à payer en ligne (sur le net, hors taxe)', $acompte],
+                    ['Taxe de séjour (à payer sur place)', $taxe],
+                    ['Total à payer', $prix + $taxe]
                 ] : [],
                 'reservable' => $erreurs === [],
             ],

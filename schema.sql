@@ -30,6 +30,8 @@ CREATE TABLE reservation (
     statut        TEXT    NOT NULL DEFAULT 'CONFIRMEE' CHECK (statut IN ('CONFIRMEE','ANNULEE')),
     net           INTEGER NOT NULL,          -- nuits après remise (hors taxe)
     taxe          INTEGER NOT NULL,          -- taxe de séjour, payée sur place
+    adultes_taxables INTEGER NOT NULL DEFAULT 0 CHECK (adultes_taxables >= 0),
+    nuits_taxables INTEGER NOT NULL DEFAULT 0 CHECK (nuits_taxables BETWEEN 0 AND 7),
     verse         INTEGER NOT NULL,          -- somme déjà versée en ligne
     penalite      INTEGER,                   -- renseignée à l'annulation
     remboursement INTEGER,                   -- renseigné à l'annulation
@@ -39,11 +41,25 @@ CREATE TABLE reservation (
 );
 CREATE INDEX idx_reservation_bungalow ON reservation(id_bungalow, arrivee, depart);
 
+CREATE TABLE IF NOT EXISTS configuration (
+    cle TEXT PRIMARY KEY,
+    valeur INTEGER NOT NULL CHECK (valeur >= 0)
+);
+
 CREATE TABLE remise(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom TEXT,
     valeur DOUBLE,
-    unite TEXT
+    unite TEXT,
+    nombreNuit INTEGER
+);
+
+CREATE TABLE remiseSejour(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT,
+    valeur DOUBLE,
+    unite TEXT,
+    sejour INTEGER
 );
 
 create table type_saison(

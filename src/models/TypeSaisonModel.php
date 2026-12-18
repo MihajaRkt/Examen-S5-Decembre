@@ -24,4 +24,15 @@ class TypeSaisonModel
         $row = $stmt->fetch();
         return $row ?: null;
     }
+
+    public function findByLibelle(string $libelle): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, libelle, valeur FROM type_saison WHERE libelle = :libelle'
+        );
+        $stmt->execute([':libelle' => $libelle]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    }
+
 }
