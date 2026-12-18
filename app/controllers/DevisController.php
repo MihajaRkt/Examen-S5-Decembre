@@ -33,21 +33,23 @@ class DevisController
         $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
         $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
 
-        // verification des dates
         if ($arrivee === null || $depart === null) {
-            $erreurs['date'] = 'Les dates doivent être de vraies dates au format AAAA-MM-JJ.';
+            return ['date' => 'Les dates doivent être de vraies dates au format AAAA-MM-JJ.'];
         }
 
         $dateDuJour = Dates::lire($jour);
         if ($dateDuJour === null) {
-            $erreurs['date'] = 'La date du jour doit être une vraie date au format AAAA-MM-JJ.';
+            return ['date' => 'La date du jour doit être une vraie date au format AAAA-MM-JJ.'];
         }
 
-        if ($depart < $arrivee) {
-            $erreurs['date'] = 'La date de départ doit être strictement après la date d’arrivée.';
+        if ($arrivee < $dateDuJour) {
+            $erreurs['arrivee'] = 'La date d’arrivée ne peut pas être dans le passé.';
         }
 
-        // adulte et enfant 
+        if ($depart <= $arrivee) {
+            $erreurs['depart'] = 'La date de départ doit être strictement après la date d’arrivée.';
+        }
+
         $bungalowModel = new BungalowModel(Base::ouvrir());
         $bungalow = $bungalowModel->find((int) ($saisie['id_bungalow'] ?? 0));
 
@@ -63,14 +65,12 @@ class DevisController
             }
         }
 
-        // duree sejour
-        $duree = Dates::ecartJours($saisie['arrivee'], $saisie['depart']);
-        if ($duree > 30) {
-            $erreurs['duree'] = 'Un séjour dure 30 nuits au plus';
+        if ($depart > $arrivee && Dates::ecartJours($saisie['arrivee'], $saisie['depart']) > 30) {
+            $erreurs['duree'] = 'Un séjour dure 30 nuits au plus.';
         }
 
-        if ($saisie['adultes'] < 1) {
-            $erreurs['adultes'] = 'If faut au mois un adulte';
+        if ((int) ($saisie['adultes'] ?? 0) < 1) {
+            $erreurs['adultes'] = 'Il faut au moins un adulte.';
         }
 
         return $erreurs;

@@ -16,6 +16,15 @@ class ReservationModel {
         $stmt = $this->db->prepare("select * from reservation");
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }    
+    }
+
+    public function getFermetures(): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id_bungalow, debut AS arrivee, fin AS depart FROM fermeture'
+        );
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }
 ?>

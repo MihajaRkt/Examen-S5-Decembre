@@ -58,27 +58,8 @@ function jourDuFormulaire(): string
     return $jour !== '' ? $jour : date('Y-m-d');
 }
 
-function validationReservation(): array
-{
-    $saisie = demande();
-    $jour = jourDuFormulaire();
-
-    $erreurs = DevisController::validation($saisie, $jour);
-
-    if ($erreurs === []) {
-        $rc = new ReservationController();
-        $reservations = $rc->getReservations();
-        $fermetures = [];
-
-        $rc-> demandeChevauche();
-
-    }
-
-    return $erreurs;
-}
-
 Flight::route('GET /', fn() => page());
-Flight::route('POST /devis', fn() => validationReservation());
+Flight::route('POST /devis', [ReservationController::class, 'demandeChevauche']);
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
 //   POST /devis          calcule et affiche le devis, ou les refus

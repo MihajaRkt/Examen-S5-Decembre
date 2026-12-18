@@ -13,6 +13,12 @@ class ReservationController
         return $model->getReservations();
     }
 
+    public function getFermetures(): array
+    {
+        $model = new ReservationModel(Base::ouvrir());
+        return $model->getFermetures();
+    }
+
     public function chevauchement(
         string $debut,
         string $fin,
@@ -53,22 +59,7 @@ class ReservationController
 
     public static function validationReservation(array $saisie, string $jour): array
     {
-        $erreurs = DevisController::validation($saisie, $jour);
-        if ($erreurs !== []) {
-            return $erreurs;
-        }
-
-        $arrivee = (string) ($saisie['arrivee'] ?? '');
-        $depart = (string) ($saisie['depart'] ?? '');
-        if ($arrivee >= $depart) {
-            $erreurs[] = 'La date de départ doit être strictement après la date d’arrivée.';
-        }
-
-        if ((int) ($saisie['id_bungalow'] ?? 0) <= 0) {
-            $erreurs[] = 'Veuillez sélectionner un bungalow valide.';
-        }
-
-        return $erreurs;
+        return DevisController::validation($saisie, $jour);
     }
 
     public static function demandeChevauche(): void
@@ -78,15 +69,18 @@ class ReservationController
         $erreurs = self::validationReservation($saisie, $jour);
 
         $conflits = [];
-        if ($erreurs === []) {
+        $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
+        $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
+        if ($arrivee !== null && $depart !== null && $depart > $arrivee
+            && (int) ($saisie['id_bungalow'] ?? 0) > 0) {
             $rc = new self();
             $reservations = $rc->getReservations();
-            $fermetures = [];
+            $fermetures = $rc->getFermetures();
 
             $conflits = $rc->chevauchement(
-                $saisie['arrivee'],
-                $saisie['depart'],
-                $saisie['id_bungalow'],
+                $arrivee->format('Y-m-d'),
+                $depart->format('Y-m-d'),
+                (int) $saisie['id_bungalow'],
                 $reservations,
                 $fermetures
             );
