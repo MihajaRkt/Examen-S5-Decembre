@@ -21,6 +21,11 @@ INSERT INTO reservation (id_bungalow, nom_client, email, arrivee, depart, adulte
 INSERT INTO remise(nom, valeur, unite, nombreNuit) VALUES
 ('', 10, '%', 7),
 ('', 15, '%', 14);
+
+INSERT INTO remiseSejour(nom, valeur, unite, sejour) VALUES
+('', 5, '%', 2),
+('', 8, '%', 5);
+
 INSERT INTO type_saison (id, libelle, valeur) VALUES
     (1, 'haute',   1.5),
     (2, 'moyenne', 1.2),

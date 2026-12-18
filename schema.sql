@@ -46,7 +46,13 @@ CREATE TABLE remise(
     unite TEXT,
     nombreNuit INTEGER
 );
-    unite TEXT
+
+CREATE TABLE remiseSejour(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT,
+    valeur DOUBLE,
+    unite TEXT,
+    sejour INTEGER
 );
 
 create table type_saison(

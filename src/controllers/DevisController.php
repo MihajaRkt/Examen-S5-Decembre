@@ -5,10 +5,17 @@ namespace src\controllers;
 use Bungalows\Dates;
 use Bungalows\Base;
 use src\models\BungalowModel;
+use src\models\ReservationModel;
 use src\models\SaisonModel;
+use src\models\RemiseModel;
+use src\models\TypeSaisonModel;
 
 require_once __DIR__ . '/../models/BungalowModel.php';
 require_once __DIR__ . '/../models/SaisonModel.php';
+require_once __DIR__ . '/../models/RemiseModel.php';
+require_once __DIR__ . '/../models/ReservationModel.php';
+require_once __DIR__ . '/../models/TypeSaisonModel.php';
+
 
 class DevisController
 {
@@ -24,10 +31,12 @@ class DevisController
             'jour' => $jour,
             'resultat' => [
                 'erreurs' => $erreurs,
-                'lignes' => $erreurs === [] ? [[
-                    'Prix du séjour',
-                    self::getPrix($saisie['arrivee'], $saisie['depart'], (int) $saisie['id_bungalow']),
-                ]] : [],
+                'lignes' => $erreurs === [] ? [
+                    [
+                        'Prix du séjour',
+                        self::calculPrixParSaison($saisie['arrivee'], $saisie['depart'], (int) $saisie['id_bungalow']),
+                    ]
+                ] : [],
             ],
         ]);
     }
@@ -81,7 +90,7 @@ class DevisController
 
         return $erreurs;
     }
-    public static function calculPrix(array $saisie): float
+    public static function calculPrixNbNuits(array $saisie): float
     {
         $bungalowModel = new BungalowModel(Base::ouvrir());
         $bungalow = $bungalowModel->find((int) ($saisie['id_bungalow'] ?? 0));
@@ -92,13 +101,13 @@ class DevisController
         $remise = $remiseModel->findByNbNuits($nuits);
 
         $prixSansRemmise = $bungalow['prix_base'] * $nuits;
-        $prixFinal = $prixSansRemmise * (1 - ($remise['valeur']/ 100));
+        $prixFinal = $prixSansRemmise * (1 - ($remise['valeur'] / 100));
 
         return $prixFinal;
     }
 
 
-    public static function getPrix(string $date1, string $date2, int $idbungalow): int
+    public static function calculPrixParSaison(string $date1, string $date2, int $idbungalow): int
     {
         $arrivee = Dates::lire($date1);
         $depart = Dates::lire($date2);
@@ -136,5 +145,67 @@ class DevisController
         }
 
         return $prixTotal;
+    }
+
+    public static function calculPrixNbSejours(array $saisie): float
+    {
+        $bungalowModel = new BungalowModel(Base::ouvrir());
+        $bungalow = $bungalowModel->find((int) ($saisie['id_bungalow'] ?? 0));
+        if ($bungalow === null) {
+            return 0.0;
+        }
+
+        $arrivee = (string) ($saisie['arrivee'] ?? '');
+        $depart = (string) ($saisie['depart'] ?? '');
+        $nuits = Dates::ecartJours($arrivee, $depart);
+        $prixBase = (float) $bungalow['prix_base'] * $nuits;
+
+        $dateDuJourObj = Dates::lire((string) ($saisie['jour'] ?? ''));
+        $dateDuJour = $dateDuJourObj ? $dateDuJourObj->format('Y-m-d') : date('Y-m-d');
+
+        $email = mb_strtolower(trim((string) ($saisie['email'] ?? '')));
+
+        $reservationModel = new ReservationModel(Base::ouvrir());
+        $reservationsFinis = $reservationModel->findReservationsTermine($dateDuJour, $email);
+        $nbSejours = count($reservationsFinis);
+
+        // Vérification haute saison sur au moins une nuit du séjour
+        $nuitsDemandees = Dates::nuits($arrivee, $depart);
+        $enHauteSaison = false;
+
+        $typeSaisonModel = new TypeSaisonModel(Base::ouvrir());
+        $typeHaute = $typeSaisonModel->findByLibelle('haute');
+
+        if ($typeHaute !== null) {
+            $saisonModel = new SaisonModel(Base::ouvrir());
+            $saisonsHautes = $saisonModel->findByType((int) $typeHaute['id']);
+
+            foreach ($saisonsHautes as $saison) {
+                foreach ($nuitsDemandees as $nuit) {
+                    $moisJour = substr($nuit, 5, 5);
+                    $debut = (string) $saison['date_debut'];
+                    $fin = (string) $saison['date_fin'];
+                    $dansSaison = $debut <= $fin
+                        ? ($moisJour >= $debut && $moisJour <= $fin)
+                        : ($moisJour >= $debut || $moisJour <= $fin);
+                    if ($dansSaison) {
+                    $enHauteSaison = true;
+                    break;
+                    }
+                }
+                if ($enHauteSaison) {
+                    break;
+                }
+            }
+        }
+
+        $tauxFidelite = 0.0;
+        if (!$enHauteSaison) {
+            $remiseModel = new RemiseModel(Base::ouvrir());
+            $remiseSejour = $remiseModel->findByNbSejours($nbSejours);
+            $tauxFidelite = (float) ($remiseSejour['valeur'] ?? 0.0);
+        }
+
+        return $prixBase * (1 - ($tauxFidelite / 100));
     }
 }

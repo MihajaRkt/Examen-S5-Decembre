@@ -71,6 +71,8 @@ class ReservationController
         $conflits = [];
         $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
         $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
+        $prix = DevisController::calculPrixNbSejours($saisie);
+
         if (
             $arrivee !== null && $depart !== null && $depart > $arrivee
             && (int) ($saisie['id_bungalow'] ?? 0) > 0
@@ -90,16 +92,6 @@ class ReservationController
             if ($conflits !== []) {
                 $erreurs[] = 'Au moins une nuit est déjà réservée ou fermée.';
             }
-        }
-
-        $lignes = [];
-        if ($erreurs === []) {
-            $prix = DevisController::calculPrix($saisie);
-            $lignes = [
-                ['Arrivée', $saisie['arrivee']],
-                ['Départ', $saisie['depart']],
-                ['Prix estimé', $prix],
-            ];
         }
 
         $message = $erreurs !== []
@@ -123,13 +115,7 @@ class ReservationController
                 'lignes' => $erreurs === [] ? [
                     ['Arrivée', $saisie['arrivee']],
                     ['Départ', $saisie['depart']],
-                    ['Prix du séjour',
-                        DevisController::getPrix(
-                            $saisie['arrivee'],
-                            $saisie['depart'],
-                            (int) $saisie['id_bungalow']
-                        ),
-                    ],
+                    ['Prix estimé', $prix]
                 ] : [],
                 'reservable' => $erreurs === [],
             ],
