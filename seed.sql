@@ -26,6 +26,13 @@ INSERT INTO remiseSejour(nom, valeur, unite, sejour) VALUES
 ('', 5, '%', 2),
 ('', 8, '%', 5);
 
+INSERT OR IGNORE INTO configuration(cle, valeur) VALUES
+('taxe_adulte_nuit', 2000),
+('acompte_pourcentage', 30),
+('acompte_arrondi', 1000),
+('taxe_nuits_max', 7),
+('acompte_delai_jours', 7);
+
 INSERT INTO type_saison (id, libelle, valeur) VALUES
     (1, 'haute',   1.5),
     (2, 'moyenne', 1.2),

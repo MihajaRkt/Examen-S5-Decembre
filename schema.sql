@@ -41,6 +41,11 @@ CREATE TABLE reservation (
 );
 CREATE INDEX idx_reservation_bungalow ON reservation(id_bungalow, arrivee, depart);
 
+CREATE TABLE IF NOT EXISTS configuration (
+    cle TEXT PRIMARY KEY,
+    valeur INTEGER NOT NULL CHECK (valeur >= 0)
+);
+
 CREATE TABLE remise(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom TEXT,

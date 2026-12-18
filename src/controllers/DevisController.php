@@ -154,9 +154,28 @@ class DevisController
             throw new \InvalidArgumentException('Les dates du séjour sont invalides.');
         }
 
-        $nuitsTaxables = min(7, Dates::ecartJours($arrivee->format('Y-m-d'), $depart->format('Y-m-d')));
+        $config = self::configurationTarifs();
+        $nuitsTaxables = min($config['taxe_nuits_max'], Dates::ecartJours($arrivee->format('Y-m-d'), $depart->format('Y-m-d')));
         $adultes = max(0, (int) ($saisie['adultes'] ?? 0));
-        return 2000 * $adultes * $nuitsTaxables;
+        return $config['taxe_adulte_nuit'] * $adultes * $nuitsTaxables;
+    }
+
+    /** Acompte sur le net (hors taxe) : arrondi au millier supérieur, sauf arrivée proche. */
+    public static function calculAcompte(float $net, string $arrivee, string $jour): int
+    {
+        $dateArrivee = Dates::lire($arrivee);
+        $dateJour = Dates::lire($jour);
+        if ($dateArrivee === null || $dateJour === null) {
+            throw new \InvalidArgumentException('La date d’arrivée ou la date du jour est invalide.');
+        }
+
+        $config = self::configurationTarifs();
+        if (Dates::ecartJours($jour, $arrivee) < $config['acompte_delai_jours']) {
+            return (int) $net;
+        }
+
+        $acompteArrondi = (int) (ceil(($net * $config['acompte_pourcentage'] / 100) / $config['acompte_arrondi']) * $config['acompte_arrondi']);
+        return min((int) $net, $acompteArrondi);
     }
 
     /** Nombre d'adultes et de nuits retenus pour rendre la taxe vérifiable en réservation. */
@@ -293,5 +312,17 @@ class DevisController
     private static function calculMontantRemise(float $sousTotal, float $pourcentage): int
     {
         return (int) floor($sousTotal * $pourcentage / 100 + 0.5);
+    }
+
+    private static function configurationTarifs(): array
+    {
+        $valeurs = Base::ouvrir()->query('SELECT cle, valeur FROM configuration')->fetchAll(\PDO::FETCH_KEY_PAIR);
+        return [
+            'taxe_adulte_nuit' => (int) ($valeurs['taxe_adulte_nuit'] ?? 2000),
+            'acompte_pourcentage' => (int) ($valeurs['acompte_pourcentage'] ?? 30),
+            'acompte_arrondi' => (int) ($valeurs['acompte_arrondi'] ?? 1000),
+            'taxe_nuits_max' => (int) ($valeurs['taxe_nuits_max'] ?? 7),
+            'acompte_delai_jours' => (int) ($valeurs['acompte_delai_jours'] ?? 7),
+        ];
     }
 }
