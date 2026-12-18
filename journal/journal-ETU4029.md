@@ -9,8 +9,8 @@
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 0 | 18/12 11h50 | 1 | Validation des dates (R1) | `de8412e` | date arrive : 17-12-2026, date debut : :20-12-2026 : refus |  |
-| 1 | | | | | | |
-| 2 | | | | | | |
+| 1 | 18/12 12h20 | 1 | Validation adulte + enfant | `6a96170`| ylang 2 pl, adulte : 2 + enfants : 2 : refus| |
+| 2 | 18/12 12:55| 1 | Validation du sejour | `b1c3290`| 0 adulte et duree plus de 30 jours| |
 | 3 | | | | | | |
 
 ## Relectures croisées
