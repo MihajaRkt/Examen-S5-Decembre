@@ -43,5 +43,6 @@ CREATE TABLE remise(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nom TEXT,
     valeur DOUBLE,
-    unite TEXT
+    unite TEXT,
+    nombreNuit INTEGER
 );

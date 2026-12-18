@@ -62,7 +62,7 @@ class ReservationController
         return DevisController::validation($saisie, $jour);
     }
 
-    public static function demandeChevauche(): void
+    public static function demandeDevis(): void
     {
         $saisie = \demande();
         $jour = \jourDuFormulaire();
@@ -71,8 +71,10 @@ class ReservationController
         $conflits = [];
         $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
         $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
-        if ($arrivee !== null && $depart !== null && $depart > $arrivee
-            && (int) ($saisie['id_bungalow'] ?? 0) > 0) {
+        if (
+            $arrivee !== null && $depart !== null && $depart > $arrivee
+            && (int) ($saisie['id_bungalow'] ?? 0) > 0
+        ) {
             $rc = new self();
             $reservations = $rc->getReservations();
             $fermetures = $rc->getFermetures();
@@ -88,6 +90,16 @@ class ReservationController
             if ($conflits !== []) {
                 $erreurs[] = 'Au moins une nuit est déjà réservée ou fermée.';
             }
+        }
+
+        $lignes = [];
+        if ($erreurs === []) {
+            $prix = DevisController::calculPrix($saisie);
+            $lignes = [
+                ['Arrivée', $saisie['arrivee']],
+                ['Départ', $saisie['depart']],
+                ['Prix estimé', $prix],
+            ];
         }
 
         $message = $erreurs !== []
@@ -108,10 +120,7 @@ class ReservationController
             'message' => $message,
             'resultat' => [
                 'erreurs' => $erreurs,
-                'lignes' => $erreurs === [] ? [
-                    ['Arrivée', $saisie['arrivee']],
-                    ['Départ', $saisie['depart']],
-                ] : [],
+                'lignes' => $lignes,
                 'reservable' => $erreurs === [],
             ],
         ]);

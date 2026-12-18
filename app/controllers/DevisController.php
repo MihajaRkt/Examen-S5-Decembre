@@ -5,6 +5,7 @@ namespace app\controllers;
 use Bungalows\Dates;
 use Bungalows\Base;
 use app\models\BungalowModel;
+use app\models\RemiseModel;
 
 require_once __DIR__ . '/../models/BungalowModel.php';
 
@@ -21,8 +22,7 @@ class DevisController
             'saisie' => $saisie,
             'jour' => $jour,
             'resultat' => [
-                'erreurs' => $erreurs,
-                'lignes' => $erreurs === [] ? [['valides']] : [],
+                'erreurs' => $erreurs
             ],
         ]);
     }
@@ -75,4 +75,20 @@ class DevisController
 
         return $erreurs;
     }
+    public static function calculPrix(array $saisie): float
+    {
+        $bungalowModel = new BungalowModel(Base::ouvrir());
+        $bungalow = $bungalowModel->find((int) ($saisie['id_bungalow'] ?? 0));
+
+        $nuits = Dates::ecartJours($saisie['arrivee'], $saisie['depart']);
+
+        $remiseModel = new RemiseModel(Base::ouvrir());
+        $remise = $remiseModel->findByNbNuits($nuits);
+
+        $prixSansRemmise = $bungalow['prix_base'] * $nuits;
+        $prixFinal = $prixSansRemmise * (1 - ($remise['valeur']/ 100));
+
+        return $prixFinal;
+    }
+
 }
