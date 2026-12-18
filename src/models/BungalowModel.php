@@ -1,11 +1,11 @@
 <?php
 
-namespace app\models;
+namespace src\models;
 
 use Flight;
 use PDO;
 
-class TypeSaisonModel
+class BungalowModel
 {
 
     private $db;
@@ -15,10 +15,10 @@ class TypeSaisonModel
         $this->db = $db;
     }
 
-    public function find(int $id): ?array
+    public function find($id)
     {
         $stmt = $this->db->prepare(
-            'SELECT id, libelle, valeur FROM type_saison WHERE id = :id'
+            'SELECT id, nom, capacite, prix_base FROM bungalow WHERE id = :id'
         );
         $stmt->execute([':id' => $id]);
         $row = $stmt->fetch();

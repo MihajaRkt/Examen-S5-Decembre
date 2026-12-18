@@ -5,13 +5,13 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 // Ces classes applicatives ne sont pas couvertes par l'autoload Composer actuel,
 // qui ne déclare que le namespace Bungalows\.
-require_once __DIR__ . '/../app/models/ReservationModel.php';
-require_once __DIR__ . '/../app/controllers/ReservationController.php';
-require_once __DIR__ . '/../app/controllers/DevisController.php';
+require_once __DIR__ . '/../src/models/ReservationModel.php';
+require_once __DIR__ . '/../src/controllers/ReservationController.php';
+require_once __DIR__ . '/../src/controllers/DevisController.php';
 
 use Bungalows\Base;
-use app\controllers\DevisController;
-use app\controllers\ReservationController;
+use src\controllers\DevisController;
+use src\controllers\ReservationController;
 
 Flight::map('db', static fn() => Base::ouvrir());
 Flight::set('flight.views.path', __DIR__ . '/../app/views');

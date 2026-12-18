@@ -1,11 +1,11 @@
 <?php
 
-namespace app\controllers;
+namespace src\controllers;
 
 use Bungalows\Dates;
 use Bungalows\Base;
-use app\models\BungalowModel;
-use app\models\SaisonModel;
+use src\models\BungalowModel;
+use src\models\SaisonModel;
 
 require_once __DIR__ . '/../models/BungalowModel.php';
 require_once __DIR__ . '/../models/SaisonModel.php';
