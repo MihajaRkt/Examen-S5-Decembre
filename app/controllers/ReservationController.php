@@ -2,20 +2,16 @@
 namespace app\controllers;
 
 use app\models\ReservationModel;
-use Flight;
-use Bungalows\Dates;
 use Bungalows\Base;
+use Bungalows\Dates;
 
 class ReservationController
 {
-
-    public function getReservations()
+    public function getReservations(): array
     {
-        $reservations = new ReservationModel(Base::ouvrir());
-        $vs = $reservations->getReservations();
-        return $vs;
+        $model = new ReservationModel(Base::ouvrir());
+        return $model->getReservations();
     }
-
 
     public function chevauchement(
         string $debut,
@@ -53,5 +49,77 @@ class ReservationController
         }
 
         return $conflits;
+    }
+
+    public static function validationReservation(array $saisie, string $jour): array
+    {
+        $erreurs = DevisController::validation($saisie, $jour);
+        if ($erreurs !== []) {
+            return $erreurs;
+        }
+
+        $arrivee = (string) ($saisie['arrivee'] ?? '');
+        $depart = (string) ($saisie['depart'] ?? '');
+        if ($arrivee >= $depart) {
+            $erreurs[] = 'La date de départ doit être strictement après la date d’arrivée.';
+        }
+
+        if ((int) ($saisie['id_bungalow'] ?? 0) <= 0) {
+            $erreurs[] = 'Veuillez sélectionner un bungalow valide.';
+        }
+
+        return $erreurs;
+    }
+
+    public static function demandeChevauche(): void
+    {
+        $saisie = \demande();
+        $jour = \jourDuFormulaire();
+        $erreurs = self::validationReservation($saisie, $jour);
+
+        $conflits = [];
+        if ($erreurs === []) {
+            $rc = new self();
+            $reservations = $rc->getReservations();
+            $fermetures = [];
+
+            $conflits = $rc->chevauchement(
+                $saisie['arrivee'],
+                $saisie['depart'],
+                $saisie['id_bungalow'],
+                $reservations,
+                $fermetures
+            );
+
+            if ($conflits !== []) {
+                $erreurs[] = 'Au moins une nuit est déjà réservée ou fermée.';
+            }
+        }
+
+        $message = $erreurs !== []
+            ? [
+                'type' => 'erreur',
+                'texte' => $conflits !== []
+                    ? 'Chevauchement détecté : ce bungalow est déjà indisponible sur ces dates.'
+                    : 'Demande de réservation invalide.',
+            ]
+            : [
+                'type' => 'ok',
+                'texte' => 'Dates disponibles.',
+            ];
+
+        \page([
+            'saisie' => $saisie,
+            'jour' => $jour,
+            'message' => $message,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => $erreurs === [] ? [
+                    ['Arrivée', $saisie['arrivee']],
+                    ['Départ', $saisie['depart']],
+                ] : [],
+                'reservable' => $erreurs === [],
+            ],
+        ]);
     }
 }

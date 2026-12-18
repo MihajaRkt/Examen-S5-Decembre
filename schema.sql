@@ -38,3 +38,10 @@ CREATE TABLE reservation (
     CHECK (depart > arrivee)
 );
 CREATE INDEX idx_reservation_bungalow ON reservation(id_bungalow, arrivee, depart);
+
+CREATE TABLE remise(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT,
+    valeur DOUBLE,
+    unite TEXT
+);
