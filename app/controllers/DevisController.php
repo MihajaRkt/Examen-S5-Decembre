@@ -101,7 +101,7 @@ class DevisController
         $prixTotal = 0;
         
         foreach (Dates::nuits($date1, $date2) as $nuit) {
-            $pourcentage = $saison->getPrixParDate($nuit);
+            $pourcentage = $saison->getPrixParDate($nuit) ?? 1;
             if ($pourcentage === null) {
                 throw new \RuntimeException('Aucune saison tarifaire ne couvre la nuit ' . $nuit . '.');
             }
