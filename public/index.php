@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 // Lancer : php -S localhost:8000 -t public   (depuis le dossier du projet)
 require __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../app/controllers/DevisController.php';
 
 use Bungalows\Base;
+use app\controllers\DevisController;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -54,6 +56,8 @@ Flight::route('GET /', fn () => page());
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
 //   POST /devis          calcule et affiche le devis, ou les refus
+Flight::route('POST /devis', [DevisController::class, 'create']);
+
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 
