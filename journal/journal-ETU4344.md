@@ -1,8 +1,8 @@
 # Journal de bord individuel
 
-**Nom et prénom :** NOM Prénom
-**Numéro étudiant :** ETU0000
-**Binôme avec :** NOM Prénom (ETU0000)
+**Nom et prénom :** RAKOTOARISOA Mihaja Mamy Sarobidy
+**Numéro étudiant :** ETU004344
+**Binôme avec :** RALAIARIMANGA Tendrisoa Nantenaina (ETU004029)
 
 ## Mode d'emploi
 
