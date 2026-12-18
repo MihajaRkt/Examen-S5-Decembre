@@ -1,7 +1,7 @@
 <?php
-namespace app\controllers;
+namespace src\controllers;
 
-use app\models\ReservationModel;
+use src\models\ReservationModel;
 use Bungalows\Base;
 use Bungalows\Dates;
 

@@ -1,12 +1,11 @@
 <?php
 
-namespace app\controllers;
+namespace src\controllers;
 
 use Bungalows\Dates;
 use Bungalows\Base;
-use app\models\BungalowModel;
-use app\models\RemiseModel;
-use app\models\SaisonModel;
+use src\models\BungalowModel;
+use src\models\SaisonModel;
 
 require_once __DIR__ . '/../models/BungalowModel.php';
 require_once __DIR__ . '/../models/SaisonModel.php';
@@ -113,17 +112,27 @@ class DevisController
             throw new \InvalidArgumentException('Le bungalow demandé n’existe pas.');
         }
 
-        $prixBase = $bungalow['prix_base'];
+        $prixBase = (int) $bungalow['prix_base'];
         $saison = new SaisonModel($db);
         $prixTotal = 0;
-        
+
         foreach (Dates::nuits($date1, $date2) as $nuit) {
-            $pourcentage = $saison->getPrixParDate($nuit) ?? 1;
+            $pourcentage = $saison->getPrixParDate($nuit);
             if ($pourcentage === null) {
                 throw new \RuntimeException('Aucune saison tarifaire ne couvre la nuit ' . $nuit . '.');
             }
 
-            $prixTotal += intdiv($prixBase * $pourcentage + 50, 100);
+            $dateNuit = Dates::lire($nuit);
+            if ($dateNuit === null) {
+                throw new \RuntimeException('La nuit du séjour est invalide : ' . $nuit . '.');
+            }
+
+            $jourSemaine = (int) $dateNuit->format('N');
+            $pourcentageWeekend = in_array($jourSemaine, [5, 6], true) ? 120 : 100;
+            $prixTotal += intdiv(
+                $prixBase * $pourcentage * $pourcentageWeekend + 5000,
+                10000
+            );
         }
 
         return $prixTotal;
