@@ -2,8 +2,11 @@
 
 namespace app\controllers;
 
-use Flight;
 use Bungalows\Dates;
+use Bungalows\Base;
+use app\models\BungalowModel;
+
+require_once __DIR__ . '/../models/BungalowModel.php';
 
 class DevisController
 {
@@ -19,29 +22,47 @@ class DevisController
             'jour' => $jour,
             'resultat' => [
                 'erreurs' => $erreurs,
-                'lignes' => $erreurs === [] ? [['Dates', 'valides']] : [],
+                'lignes' => $erreurs === [] ? [['valides']] : [],
             ],
         ]);
     }
 
     public static function validation(array $saisie, string $jour): array
     {
+        $erreurs = [];
         $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
         $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
 
+        // verification des dates
         if ($arrivee === null || $depart === null) {
-            return ['Les dates doivent être de vraies dates au format AAAA-MM-JJ.'];
+            $erreurs['date'] = 'Les dates doivent être de vraies dates au format AAAA-MM-JJ.';
         }
 
         $dateDuJour = Dates::lire($jour);
         if ($dateDuJour === null) {
-            return ['La date du jour doit être une vraie date au format AAAA-MM-JJ.'];
+            $erreurs['date'] = 'La date du jour doit être une vraie date au format AAAA-MM-JJ.';
         }
 
         if ($depart < $arrivee) {
-            return ['La date de départ doit être strictement après la date d’arrivée.'];
+            $erreurs['date'] = 'La date de départ doit être strictement après la date d’arrivée.';
         }
 
-        return [];
+        // adulte et enfant 
+        $bungalowModel = new BungalowModel(Base::ouvrir());
+        $bungalow = $bungalowModel->find((int) ($saisie['id_bungalow'] ?? 0));
+
+        if ($bungalow === null) {
+            $erreurs['bungalow'] = 'Le bungalow demandé n’existe pas.';
+        } else {
+            $capacite = (int) $bungalow['capacite'];
+            $adultes = (int) ($saisie['adultes'] ?? 0);
+            $enfants = (int) ceil((int) ($saisie['enfants'] ?? 0) / 2);
+
+            if ($capacite < ($enfants + $adultes)) {
+                $erreurs['capacite'] = 'La capacité du bungalow est insuffisante.';
+            }
+        }
+
+        return $erreurs;
     }
 }
