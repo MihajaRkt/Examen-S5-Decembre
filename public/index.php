@@ -8,8 +8,10 @@ require __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../src/models/ReservationModel.php';
 require_once __DIR__ . '/../src/controllers/ReservationController.php';
 require_once __DIR__ . '/../src/controllers/DevisController.php';
+require_once __DIR__ . '/../src/controllers/Annulation.php';
 
 use Bungalows\Base;
+use src\controllers\Annulation;
 use src\controllers\DevisController;
 use src\controllers\ReservationController;
 
@@ -65,6 +67,8 @@ Flight::route('POST /devis', [ReservationController::class, 'demandeDevis']);
 //   POST /devis          calcule et affiche le devis, ou les refus
 
 //   POST /reserver       enregistre la réservation
+
 //   POST /annuler/@id    annule une réservation
+Flight::route('POST /annuler/@id', [Annulation::class, 'annuler']);
 
 Flight::start();
