@@ -1,14 +1,14 @@
 # Notes du binôme
 
-**Binôme :** Prénom NOM (A) et Prénom NOM (B)
-**Groupe / classe :**
+**Binôme :** Tendry et Mihaja
+**Groupe / classe :** P18 - A
 
 ## Répartition du travail
 
 | Niveau | Personne A | Personne B |
 |---|---|---|
-| 1 | | |
-| 2 | | |
+| 1 | R1, R3 | |
+| 2 | R5, R6, R7 | |
 | 3 | | |
 
 ## Architecture choisie

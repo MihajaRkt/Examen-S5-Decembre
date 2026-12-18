@@ -64,7 +64,8 @@ class DevisController
             $erreurs['depart'] = 'La date de départ doit être strictement après la date d’arrivée.';
         }
 
-        $bungalowModel = new BungalowModel(Base::ouvrir());
+        $db = Base::ouvrir();
+        $bungalowModel = new BungalowModel($db);
         $bungalow = $bungalowModel->find((int) ($saisie['id_bungalow'] ?? 0));
 
         if ($bungalow === null) {
@@ -79,8 +80,18 @@ class DevisController
             }
         }
 
-        if ($depart > $arrivee && Dates::ecartJours($saisie['arrivee'], $saisie['depart']) > 30) {
-            $erreurs['duree'] = 'Un séjour dure 30 nuits au plus.';
+        if ($depart > $arrivee) {
+            $nuits = Dates::nuits($saisie['arrivee'], $saisie['depart']);
+            $nombreNuits = count($nuits);
+            if ($nombreNuits > 30) {
+                $erreurs['duree'] = 'Un séjour dure 30 nuits au plus.';
+            }
+
+            $nuitsMinimum = self::nuitMinimum($saisie['arrivee'], $saisie['depart'], $nuits, $db);
+
+            if ($nombreNuits < $nuitsMinimum) {
+                $erreurs['sejour_minimal'] = 'Le séjour doit durer au moins ' . $nuitsMinimum . ' nuits.';
+            }
         }
 
         if ((int) ($saisie['adultes'] ?? 0) < 1) {
@@ -98,10 +109,7 @@ class DevisController
         $nuits = Dates::ecartJours($saisie['arrivee'], $saisie['depart']);
 
         $sousTotal = (float) $bungalow['prix_base'] * $nuits;
-        $remiseModel = new RemiseModel(Base::ouvrir());
-        $remise = $remiseModel->findByNbNuits($nuits);
-        $taux = (float) ($remise['valeur'] ?? 0);
-        return $sousTotal - self::calculMontantRemise($sousTotal, $taux);
+        return $sousTotal;
     }
 
 
@@ -253,14 +261,7 @@ class DevisController
             }
         }
 
-        $tauxFidelite = 0.0;
-        if (!$enHauteSaison) {
-            $remiseModel = new RemiseModel(Base::ouvrir());
-            $remiseSejour = $remiseModel->findByNbSejours($nbSejours);
-            $tauxFidelite = (float) ($remiseSejour['valeur'] ?? 0.0);
-        }
-
-        return $prixBase * (1 - ($tauxFidelite / 100));
+        return $prixBase;
     }
 
     /** Recalcule les critères depuis la saisie et renvoie le prix après la meilleure remise. */
@@ -324,5 +325,31 @@ class DevisController
             'taxe_nuits_max' => (int) ($valeurs['taxe_nuits_max'] ?? 7),
             'acompte_delai_jours' => (int) ($valeurs['acompte_delai_jours'] ?? 7),
         ];
+    }
+
+    private static function nuitMinimum($arrivee, $depart, $nuits, $db)
+    {
+        $noel = false;
+        $hauteSaison = false;
+        $saisonModel = new SaisonModel($db);
+        foreach ($nuits as $nuit) {
+            $moisJour = substr($nuit, 5, 5);
+            if ($moisJour >= '12-24' || $moisJour <= '01-01') {
+                $noel = true;
+                break;
+            }
+
+            $pourcentage = $saisonModel->getPrixParDate($nuit);
+            if ($pourcentage === null) {
+                throw new \RuntimeException('Aucune saison tarifaire ne couvre la nuit ' . $nuit . '.');
+            }
+            if ($pourcentage === 150) {
+                $hauteSaison = true;
+            }
+        }
+
+        $nuitsMinimum = $noel ? 5 : ($hauteSaison ? 3 : 1);
+
+        return $nuitsMinimum;
     }
 }
