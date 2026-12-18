@@ -111,6 +111,14 @@ class ReservationController
                 'lignes' => $erreurs === [] ? [
                     ['Arrivée', $saisie['arrivee']],
                     ['Départ', $saisie['depart']],
+                    [
+                        'Prix du séjour',
+                        DevisController::getPrix(
+                            $saisie['arrivee'],
+                            $saisie['depart'],
+                            (int) $saisie['id_bungalow']
+                        ),
+                    ],
                 ] : [],
                 'reservable' => $erreurs === [],
             ],
