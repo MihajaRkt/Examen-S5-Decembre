@@ -1,0 +1,47 @@
+# ENTRETIEN-VEHICULE
+
+## Fonctionnalites
+
+- Authenfication
+- Liste des entretiens
+- Ajouter un nouveau vehicule a entretenir
+- Faire l'entretien du vehicule
+
+
+## Taches
+
+- Authentification
+  - login (OK)
+  - inscription (OK)
+  - session
+
+- Autorisation
+  - role influence les pages affichees
+- Navigation
+  - page d'accueil
+  - routes
+
+- Liste
+  - liste des vehicules avec tri, filtre et recherche
+
+- Detail
+  - afficher tous les informations relie a un vehicule
+  - afficher les actions possibles
+
+- Formulaire
+  - Validation
+  - controle front et back
+  - valeur par defaut
+
+- Suppression
+  - Confirmation
+  - Changement de l'etat
+  - Corbeille
+
+- Tableau de bord
+  - indicateur
+  - periode ( calendrier )
+  - alertes et raccourcis
+
+- Profile de l'utilisateur
+  - info personell
