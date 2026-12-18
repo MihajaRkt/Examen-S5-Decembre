@@ -21,6 +21,14 @@ class ReservationModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function findById(int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM reservation WHERE id = :id');
+        $stmt->execute([':id' => $id]);
+        $reservation = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $reservation ?: null;
+    }
+
     public function getFermetures(): array
     {
         $stmt = $this->db->prepare(
@@ -69,6 +77,29 @@ class ReservationModel
             ':cree_le' => $reservation['cree_le'],
         ]);
         return (int) $this->db->lastInsertId();
+    }
+
+    public function annuler(
+        int $id,
+        string $date,
+        int $penalite,
+        int $remboursement
+    ): bool {
+        $stmt = $this->db->prepare(
+            "UPDATE reservation
+             SET statut = 'ANNULEE',
+                 penalite = :penalite,
+                 remboursement = :remboursement,
+                 annulee_le = :annulee_le
+             WHERE id = :id AND statut = 'CONFIRMEE'"
+        );
+        $stmt->execute([
+            ':penalite' => $penalite,
+            ':remboursement' => $remboursement,
+            ':annulee_le' => $date,
+            ':id' => $id,
+        ]);
+        return $stmt->rowCount() === 1;
     }
 
 }
