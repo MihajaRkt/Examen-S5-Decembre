@@ -30,6 +30,8 @@ CREATE TABLE reservation (
     statut        TEXT    NOT NULL DEFAULT 'CONFIRMEE' CHECK (statut IN ('CONFIRMEE','ANNULEE')),
     net           INTEGER NOT NULL,          -- nuits après remise (hors taxe)
     taxe          INTEGER NOT NULL,          -- taxe de séjour, payée sur place
+    adultes_taxables INTEGER NOT NULL DEFAULT 0 CHECK (adultes_taxables >= 0),
+    nuits_taxables INTEGER NOT NULL DEFAULT 0 CHECK (nuits_taxables BETWEEN 0 AND 7),
     verse         INTEGER NOT NULL,          -- somme déjà versée en ligne
     penalite      INTEGER,                   -- renseignée à l'annulation
     remboursement INTEGER,                   -- renseigné à l'annulation

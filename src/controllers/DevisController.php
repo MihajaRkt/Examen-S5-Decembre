@@ -145,6 +145,37 @@ class DevisController
         return $prixTotal;
     }
 
+    /** Taxe sur place : 2 000 Ar par adulte, limitée aux sept premières nuits. */
+    public static function calculTaxeSejour(array $saisie): int
+    {
+        $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
+        $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
+        if ($arrivee === null || $depart === null || $depart <= $arrivee) {
+            throw new \InvalidArgumentException('Les dates du séjour sont invalides.');
+        }
+
+        $nuitsTaxables = min(7, Dates::ecartJours($arrivee->format('Y-m-d'), $depart->format('Y-m-d')));
+        $adultes = max(0, (int) ($saisie['adultes'] ?? 0));
+        return 2000 * $adultes * $nuitsTaxables;
+    }
+
+    /** Nombre d'adultes et de nuits retenus pour rendre la taxe vérifiable en réservation. */
+    public static function detailsTaxeSejour(array $saisie): array
+    {
+        $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
+        $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
+        if ($arrivee === null || $depart === null || $depart <= $arrivee) {
+            throw new \InvalidArgumentException('Les dates du séjour sont invalides.');
+        }
+        $adultes = max(0, (int) ($saisie['adultes'] ?? 0));
+        $nuits = min(7, Dates::ecartJours($arrivee->format('Y-m-d'), $depart->format('Y-m-d')));
+        return [
+            'adultes_taxables' => $adultes,
+            'nuits_taxables' => $nuits,
+            'taxe' => 2000 * $adultes * $nuits
+        ];
+    }
+
     public static function calculPrixNbSejours(array $saisie): float
     {
         $bungalowModel = new BungalowModel(Base::ouvrir());
@@ -216,7 +247,11 @@ class DevisController
     /** Recalcule les critères depuis la saisie et renvoie le prix après la meilleure remise. */
     public static function calculMeilleureOffre(array $saisie): float
     {
-        $sousTotal = self::calculPrixNbSejours($saisie);
+        $sousTotal = self::calculPrixParSaison(
+            (string) ($saisie['arrivee'] ?? ''),
+            (string) ($saisie['depart'] ?? ''),
+            (int) ($saisie['id_bungalow'] ?? 0)
+        );
         $nuits = Dates::ecartJours((string) $saisie['arrivee'], (string) $saisie['depart']);
         $dateJour = Dates::lire((string) ($saisie['jour'] ?? ''))?->format('Y-m-d') ?? date('Y-m-d');
         $email = mb_strtolower(trim((string) ($saisie['email'] ?? '')));

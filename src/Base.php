@@ -20,6 +20,14 @@ final class Base
             $db->exec(file_get_contents(self::RACINE . '/schema.sql'));
             $db->exec(file_get_contents(self::RACINE . '/seed.sql'));
         }
+        // Compatibilité des bases déjà créées avec la nouvelle règle de taxe.
+        $colonnes = $db->query('PRAGMA table_info(reservation)')->fetchAll(PDO::FETCH_COLUMN, 1);
+        if (!in_array('adultes_taxables', $colonnes, true)) {
+            $db->exec('ALTER TABLE reservation ADD COLUMN adultes_taxables INTEGER NOT NULL DEFAULT 0 CHECK (adultes_taxables >= 0)');
+        }
+        if (!in_array('nuits_taxables', $colonnes, true)) {
+            $db->exec('ALTER TABLE reservation ADD COLUMN nuits_taxables INTEGER NOT NULL DEFAULT 0 CHECK (nuits_taxables BETWEEN 0 AND 7)');
+        }
         return $db;
     }
 

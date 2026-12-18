@@ -43,5 +43,33 @@ class ReservationModel
         return $stmt->fetchAll();
     }
 
+    public function creer(array $reservation): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO reservation
+                (id_bungalow, nom_client, email, arrivee, depart, adultes, enfants,
+                 net, taxe, adultes_taxables, nuits_taxables, verse, cree_le)
+             VALUES
+                (:id_bungalow, :nom_client, :email, :arrivee, :depart, :adultes, :enfants,
+                 :net, :taxe, :adultes_taxables, :nuits_taxables, :verse, :cree_le)'
+        );
+        $stmt->execute([
+            ':id_bungalow' => $reservation['id_bungalow'],
+            ':nom_client' => $reservation['nom_client'],
+            ':email' => $reservation['email'],
+            ':arrivee' => $reservation['arrivee'],
+            ':depart' => $reservation['depart'],
+            ':adultes' => $reservation['adultes'],
+            ':enfants' => $reservation['enfants'],
+            ':net' => $reservation['net'],
+            ':taxe' => $reservation['taxe'],
+            ':adultes_taxables' => $reservation['adultes_taxables'],
+            ':nuits_taxables' => $reservation['nuits_taxables'],
+            ':verse' => $reservation['verse'],
+            ':cree_le' => $reservation['cree_le'],
+        ]);
+        return (int) $this->db->lastInsertId();
+    }
+
 }
 ?>

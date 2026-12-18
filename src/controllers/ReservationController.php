@@ -72,6 +72,7 @@ class ReservationController
         $arrivee = Dates::lire((string) ($saisie['arrivee'] ?? ''));
         $depart = Dates::lire((string) ($saisie['depart'] ?? ''));
         $prix = null;
+        $taxe = null;
 
         if (
             $arrivee !== null && $depart !== null && $depart > $arrivee
@@ -96,6 +97,7 @@ class ReservationController
 
         if ($erreurs === []) {
             $prix = DevisController::calculMeilleureOffre($saisie);
+            $taxe = DevisController::calculTaxeSejour($saisie);
         }
 
         $message = $erreurs !== []
@@ -119,7 +121,9 @@ class ReservationController
                 'lignes' => $erreurs === [] ? [
                     ['Arrivée', $saisie['arrivee']],
                     ['Départ', $saisie['depart']],
-                    ['Prix estimé', $prix]
+                    ['Prix du séjour après remise', $prix],
+                    ['Taxe de séjour (à payer sur place)', $taxe],
+                    ['Total à payer', $prix + $taxe]
                 ] : [],
                 'reservable' => $erreurs === [],
             ],
